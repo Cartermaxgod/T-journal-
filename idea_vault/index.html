@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idea Vault — Personal Second Brain</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+.ambient-orb{position:fixed;z-index:-1;pointer-events:none;filter:blur(65px);opacity:.23;border-radius:50%}.orb-a{width:340px;height:340px;left:-150px;top:42vh;background:#7f8b70}.orb-b{width:300px;height:300px;right:-130px;top:70vh;background:#a58c63}.brand{color:#e9e6dc;text-shadow:0 1px 18px #0005}.hero h1{background:linear-gradient(100deg,#eeeade 10%,#c9c7b5 65%,#b2b39d);-webkit-background-clip:text;background-clip:text;color:transparent}.eyebrow{color:#b5b89f}.stat strong{color:#e9e6dc}.side h3{color:#aaa99d}.meta,.date,.stat span{color:#aaa99d}.entryfoot{border-color:var(--line)}.entry h2{color:#e9e6dc}.top{position:relative}.entry:hover{border-color:#b7bd9b35;transform:translateY(-2px);transition:.2s}.entry{transition:.2s}.panel.side{position:sticky;top:20px}@media(max-width:760px){.panel.side{position:static}}
+:root{color-scheme:dark;--bg:#171916;--paper:rgba(37,41,35,.82);--ink:#e9e6dc;--muted:#aaa99d;--line:rgba(220,216,195,.13);--olive:#a5ad91;--olive2:rgba(151,164,127,.14);--gold:#bda477;--shadow:0 18px 55px #0006;--glass:rgba(235,230,210,.045)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#30362b 0,transparent 40%),radial-gradient(ellipse at 92% 18%,#39352a 0,transparent 34%),linear-gradient(145deg,#171916,#1d201a 55%,#151713);background-attachment:fixed;color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1200px;margin:auto;padding:28px 24px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}.brand{font:700 21px Georgia,serif;letter-spacing:.14em}.brand small{display:block;font:10px ui-sans-serif;letter-spacing:.22em;color:var(--muted);margin-top:4px}
+.actions{display:flex;gap:10px;align-items:center}.btn{border:1px solid var(--line);background:rgba(255,255,255,.055);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding:10px 15px;border-radius:12px;color:var(--ink);transition:.2s ease}.btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.11);border-color:#a5ad9166}.btn.primary{background:linear-gradient(135deg,#b6b69b,#929b7e);color:#20231c;border-color:transparent;box-shadow:0 8px 24px #0003;font-weight:700}.btn.soft{background:var(--olive2);border-color:transparent;color:#c9d8ff}
+.hero{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:25px}.eyebrow{font-size:11px;letter-spacing:.18em;color:var(--olive);font-weight:700}.hero h1{font:500 clamp(32px,5vw,48px)/1.05 Georgia,serif;margin:9px 0}.hero p{color:var(--muted);margin:0}.date{color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:25px 0}.stat,.panel,.entry{background:linear-gradient(145deg,rgba(235,230,210,.065),rgba(235,230,210,.025));backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%);border:1px solid rgba(207,220,255,.13);border-radius:18px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08)}.stat{padding:18px 20px;position:relative;overflow:hidden}.stat:after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;right:-65px;top:-75px;background:radial-gradient(circle,#9bb8ff25,transparent 70%);pointer-events:none}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font:32px Georgia,serif;display:block;margin-top:5px}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px}.side{padding:18px;height:max-content}.side h3{font-size:11px;letter-spacing:.16em;color:var(--muted);margin:3px 0 12px}.nav{display:flex;flex-direction:column;gap:5px}.nav button{border:1px solid transparent;background:transparent;text-align:left;padding:10px 11px;border-radius:11px;color:#a5afc2;transition:.2s}.nav button.active,.nav button:hover{background:linear-gradient(100deg,rgba(151,164,127,.18),rgba(151,164,127,.055));border-color:#b7bd9b24;color:#e5e5d8}.nav .count{float:right;color:var(--muted);font-size:12px}
+.main{min-width:0}.toolbar{display:flex;gap:10px;margin-bottom:14px}.search{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;background:rgba(235,230,210,.045);backdrop-filter:blur(18px);color:var(--ink);padding:11px 13px;outline:none}.search:focus,.field input:focus,.field textarea:focus,.field select:focus{border-color:#a5ad9188;box-shadow:0 0 0 3px #a5ad9118}.entry{padding:22px;margin-bottom:13px}.entryhead{display:flex;justify-content:space-between;gap:12px;align-items:start}.tag{display:inline-block;background:rgba(165,173,145,.13);color:#c8cbb9;border:1px solid rgba(190,192,164,.16);border-radius:99px;padding:4px 9px;font-size:11px;font-weight:650}.entry h2{font:500 24px/1.2 Georgia,serif;margin:12px 0 5px}.meta{color:var(--muted);font-size:12px}.excerpt{white-space:pre-wrap;color:#cbc8bb;margin:15px 0 0;max-height:145px;overflow:hidden}.entryfoot{border-top:1px solid var(--line);margin-top:18px;padding-top:12px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}
+.empty{padding:48px 20px;text-align:center;color:var(--muted)}.empty strong{display:block;font:24px Georgia,serif;color:var(--ink);margin-bottom:5px}
+.modal{position:fixed;inset:0;background:#20231f77;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal.show{display:flex}.dialog{background:rgba(35,39,33,.94);backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%);border:1px solid rgba(207,220,255,.16);border-radius:20px;padding:24px;width:min(650px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 70px #0009,inset 0 1px 0 #ffffff14}.dialog h2{font:26px Georgia,serif;margin:0 0 18px}.field{display:flex;flex-direction:column;gap:6px;margin:13px 0}.field label{font-size:12px;color:var(--muted);font-weight:650}.field input,.field textarea,.field select{border:1px solid var(--line);border-radius:10px;padding:11px;background:rgba(255,255,255,.055);color:var(--ink);outline:none}.field select option{background:#292d25;color:#e9e6dc}.field textarea{min-height:170px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dialogfoot{display:flex;justify-content:space-between;gap:10px;margin-top:18px}.status{font-size:12px;color:var(--muted)}.status.ok{color:#4d7045}.status.err{color:#a34d40}
+#setup{position:fixed;inset:0;background:#171916;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px}.setupcard{width:min(520px,100%);background:rgba(37,41,35,.94);backdrop-filter:blur(28px);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:var(--shadow)}.setupcard h1{font:32px Georgia,serif;margin:0 0 5px}.setupcard p{color:var(--muted);font-size:14px}.setupcard input{width:100%}.setupcard .btn{width:100%;margin-top:10px}.hidden{display:none!important}
+@media(max-width:760px){.shell{padding:20px 14px 40px}.layout{grid-template-columns:1fr}.side{padding:12px}.nav{display:grid;grid-template-columns:1fr 1fr}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:26px}.hero{align-items:start;flex-direction:column}.top{margin-bottom:25px}.toolbar{flex-wrap:wrap}.toolbar .btn{flex:0 0 auto}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="setup">
+ <div class="setupcard">
+  <div class="eyebrow">YOUR PERSONAL SECOND BRAIN</div><h1>IDEA VAULT</h1>
+  <p>Connect your private Supabase journal once. Your entries will sync across devices after sign-in.</p>
+  <div class="field"><label>SUPABASE PROJECT URL</label><input id="supUrl" placeholder="https://your-project.supabase.co"></div>
+  <div class="field"><label>SUPABASE ANON / PUBLISHABLE KEY</label><input id="supKey" placeholder="Your public anon key"></div>
+  <button class="btn primary" id="connect">Connect cloud journal</button>
+  <p class="status" id="setupStatus">One-time setup: create a Supabase project, run schema.sql, then enter its Project URL and public key.</p>
+ </div>
+</div>
+<div class="shell">
+ <header class="top"><div class="brand">IDEA VAULT<small>THINK · CAPTURE · ORGANIZE · EXECUTE</small></div><div class="actions"><span class="status" id="syncStatus">Not connected</span><button class="btn" id="settings">Cloud settings</button><button class="btn primary" id="newEntry">＋ New entry</button></div></header>
+ <section class="hero"><div><div class="eyebrow">YOUR THINKING SPACE</div><h1>A home for your ideas.</h1><p>Capture the thought. Find the pattern. Make it real.</p></div><div class="date" id="today"></div></section>
+ <section class="stats"><div class="stat"><span>Total entries</span><strong id="total">1</strong></div><div class="stat"><span>In progress</span><strong id="active">1</strong></div><div class="stat"><span>Categories</span><strong id="categories">1</strong></div></section>
+ <div class="layout">
+  <aside class="panel side"><h3>YOUR LIBRARY</h3><div class="nav" id="nav">
+   <button class="active" data-cat="All">✧ All entries <span class="count" id="allCount">1</span></button>
+   <button data-cat="Daily Journal">◷ Daily Journal</button><button data-cat="General idea">✳ General ideas</button><button data-cat="Trading & Markets">↗ Trading & Markets</button><button data-cat="Business & Ventures">▧ Business & Ventures</button><button data-cat="Personal insights">◎ Personal insights</button><button data-cat="Learning & Research">⌕ Learning & Research</button><button data-cat="Life & Goals">◇ Life & Goals</button>
+  </div><h3 style="margin-top:24px">STATUS</h3><div class="nav"><button data-status="Explore later">To revisit</button><button data-status="Develop further">Develop further</button><button data-status="Actionable">Ready for action</button></div></aside>
+  <main class="main"><div class="toolbar"><input class="search" id="search" placeholder="Search your ideas, notes and keywords…"><button class="btn" id="sort">Newest first ↓</button></div><div id="entries"></div></main>
+ </div>
+</div>
+<div class="modal" id="editor"><div class="dialog"><h2 id="editorTitle">Capture a thought</h2><div class="row"><div class="field"><label>TITLE</label><input id="title" placeholder="Give this thought a name"></div><div class="field"><label>CATEGORY</label><select id="category"><option>General idea</option><option>Trading & Markets</option><option>Business & Ventures</option><option>Personal insights</option><option>Learning & Research</option><option>Life & Goals</option><option>Daily Journal</option></select></div></div><div class="field"><label>YOUR THOUGHT</label><textarea id="thought" placeholder="Write freely. Rough thoughts are welcome."></textarea></div><div class="row"><div class="field"><label>STATUS</label><select id="priority"><option>Just a thought</option><option>Explore later</option><option selected>Develop further</option><option>Actionable</option></select></div><div class="field"><label>TAGS (comma separated)</label><input id="tags" placeholder="strategy, opportunity, notes"></div></div><div class="dialogfoot"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="save">Save entry</button></div></div></div>
+<script>
+const seed={title:"Reaching $11K balance in the next 21 days",category:"Trading & Markets",priority:"Develop further",tags:["trading","discipline","execution","21-day goal"],created_at:"2026-12-21T00:00:00+05:30",body:`I'll be reaching an $11K balance in the next 21 days capturing two swings and scalps.
+
+It won't need more than 4 setups. I just have to wait and execute, and not burn money in between or chase setups. All I need is a $2K move to make $1,000 on 0.5 size. Do this 4 times in 21 days. I just need to be a good hunter of setups and not burn money after moves have happened.
+
+My biggest mistake is chasing setups after moves have already happened and burning money after closing in the minus. I've burnt a large sum of money doing this.
+
+To rectify this, I have to hunt setups and have a clear idea of where moves are likely to happen.
+
+Save the money by planning and finding.
+
+PLANNING ONLY CAN SAVE ME.
+
+Ultimate goal is to reach $20K. After I reach an $11K–$12K balance, I'll make some changes in the margin style so I can make more with the same R:R.`};
+let client=null, entries=[], filter="All", statusFilter="", editing=null, newest=true;
+const $=id=>document.getElementById(id);
+$("today").textContent=new Intl.DateTimeFormat(undefined,{dateStyle:"full"}).format(new Date());
+function setStatus(msg,kind=""){ $("syncStatus").textContent=msg;$("syncStatus").className="status "+kind; }
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(){
+ let q=$("search").value.toLowerCase();
+ let list=entries.filter(e=>(filter==="All"||e.category===filter)&&(!statusFilter||e.priority===statusFilter)&&(!q||[e.title,e.body,e.category,(e.tags||[]).join(" ")].join(" ").toLowerCase().includes(q)));
+ list.sort((a,b)=>(new Date(b.created_at)-new Date(a.created_at))*(newest?1:-1));
+ $("total").textContent=entries.length;$("active").textContent=entries.filter(e=>["Develop further","Actionable"].includes(e.priority)).length;$("categories").textContent=new Set(entries.map(e=>e.category)).size;$("allCount").textContent=entries.length;
+ $("entries").innerHTML=list.length?list.map(e=>`<article class="entry"><div class="entryhead"><div><span class="tag">${esc(e.category)}</span><h2>${esc(e.title)}</h2><div class="meta">${new Date(e.created_at).toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"})} · ${esc(e.priority||"Just a thought")}</div></div><button class="btn" data-edit="${e.id||"seed"}">Edit</button></div><p class="excerpt">${esc(e.body)}</p><div class="entryfoot"><span>${(e.tags||[]).map(t=>"#"+esc(t)).join("　")}</span><span>↗ Open thought</span></div></article>`).join(""):`<div class="panel empty"><strong>No thoughts found.</strong>Try another search or capture a new idea.</div>`;
+ document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openEditor(entries.find(e=>String(e.id||"seed")===b.dataset.edit)));
+}
+function openEditor(e=null){editing=e;$("editorTitle").textContent=e?"Edit entry":"Capture a thought";$("title").value=e?.title||"";$("category").value=e?.category||"General idea";$("thought").value=e?.body||"";$("priority").value=e?.priority||"Develop further";$("tags").value=(e?.tags||[]).join(", ");$("editor").classList.add("show");}
+function closeEditor(){$("editor").classList.remove("show");editing=null;}
+$("newEntry").onclick=()=>openEditor();$("cancel").onclick=closeEditor;$("editor").onclick=e=>{if(e.target===$("editor"))closeEditor()};
+$("save").onclick=async()=>{let item={title:$("title").value.trim()||"Untitled thought",category:$("category").value,body:$("thought").value.trim(),priority:$("priority").value,tags:$("tags").value.split(",").map(x=>x.trim()).filter(Boolean)};
+ if(!item.body){alert("Add a thought before saving.");return}
+ if(!client){alert("Connect your cloud journal first.");return}
+ const {data:{user}}=await client.auth.getUser();if(!user){alert("Please sign in again.");return}
+ if(editing?.id){const {error}=await client.from("journal_entries").update(item).eq("id",editing.id);if(error)return alert(error.message)}
+ else {const {error}=await client.from("journal_entries").insert({...item,user_id:user.id});if(error)return alert(error.message)}
+ closeEditor();await loadEntries();
+};
+async function loadEntries(){if(!client)return;setStatus("Syncing…");const {data,error}=await client.from("journal_entries").select("*").order("created_at",{ascending:false});if(error){setStatus("Sync error","err");console.error(error);return}
+ entries=data||[];if(!entries.some(e=>e.title===seed.title)){const {data:{user}}=await client.auth.getUser();const {error:insertError}=await client.from("journal_entries").insert({...seed,user_id:user.id});if(!insertError){const r=await client.from("journal_entries").select("*").order("created_at",{ascending:false});entries=r.data||[];}}
+ setStatus("Cloud synced","ok");render();}
+async function connect(url,key){try{client=window.supabase.createClient(url,key);const {data:{session},error}=await client.auth.getSession();if(error)throw error;
+ if(!session){$("setupStatus").textContent="Connected. Enter your email in the sign-in prompt.";let email=prompt("Enter your email to receive a secure sign-in link:");if(!email)return;const {error:authError}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.href}});if(authError)throw authError;$("setupStatus").textContent="Magic link sent. Open it on this device, then return to this page.";return;}
+ $("setup").classList.add("hidden");await loadEntries();client.auth.onAuthStateChange(async(event,s)=>{if(event==="SIGNED_IN"){$("setup").classList.add("hidden");await loadEntries()}if(event==="SIGNED_OUT"){$("setup").classList.remove("hidden")}});}catch(e){$("setupStatus").textContent=e.message;}}
+$("connect").onclick=()=>{let u=$("supUrl").value.trim(),k=$("supKey").value.trim();if(!u||!k){$("setupStatus").textContent="Please enter both project URL and public key.";return}localStorage.setItem("iv_url",u);localStorage.setItem("iv_key",k);connect(u,k)};
+$("settings").onclick=()=>{$("setup").classList.remove("hidden");$("supUrl").value=localStorage.getItem("iv_url")||"";$("supKey").value=localStorage.getItem("iv_key")||""};
+$("search").oninput=render;$("sort").onclick=()=>{newest=!newest;$("sort").textContent=newest?"Newest first ↓":"Oldest first ↑";render()};
+document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{filter=b.dataset.cat;statusFilter="";document.querySelectorAll("[data-cat]").forEach(x=>x.classList.toggle("active",x===b));render()});
+document.querySelectorAll("[data-status]").forEach(b=>b.onclick=()=>{statusFilter=b.dataset.status;filter="All";document.querySelectorAll("[data-cat]").forEach(x=>x.classList.toggle("active",x.dataset.cat==="All"));render()});
+$("supUrl").value=localStorage.getItem("iv_url")||"";$("supKey").value=localStorage.getItem("iv_key")||"";
+if(localStorage.getItem("iv_url")&&localStorage.getItem("iv_key"))connect(localStorage.getItem("iv_url"),localStorage.getItem("iv_key"));
+</script>
+</body></html>
