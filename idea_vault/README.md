@@ -22,6 +22,7 @@ The Supabase project URL and publishable key are public client configuration. Th
 
 ## App behavior
 
+- **Live device sync:** Realtime subscriptions watch journal entries and attachment metadata, so other signed-in devices refresh when data changes.
 - First sign-in on a device: enter the email address and open the magic link on that device.
 - Subsequent visits: Supabase restores the saved session and refreshes tokens automatically.
 - Other devices: sign in once on each device using the same email. Entries are then read from the same Supabase account.
