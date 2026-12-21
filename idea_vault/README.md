@@ -1,45 +1,61 @@
-# IDEA VAULT — Cloud-synced writing journal
+# IDEA VAULT — Cloud-synced personal journal
 
-This is the deployable, cloud-enabled version of IDEA VAULT. It uses Supabase Auth (email magic links), Postgres, and Row Level Security.
+IDEA VAULT is a static HTML/CSS/JavaScript app hosted on Vercel. Supabase Auth protects each account, Postgres stores journal entries, and a private Supabase Storage bucket stores screenshots and other image proofs.
 
-## What persists where
+## What is stored where
 
-- **Vercel (hosting):** keeps the website online at a stable URL.
-- **Supabase (database):** stores journal entries in the cloud, attached to the signed-in user.
-- **Browser:** remembers the Supabase project URL and public anon/publishable key on each device. Each device needs this one-time connection setup.
+- **Vercel:** hosts the application.
+- **Supabase Auth:** email magic-link sign-in and persistent device sessions.
+- **Supabase Database:** journal entries and attachment metadata, scoped to the signed-in user by Row Level Security.
+- **Supabase Storage:** private screenshot files. Each file is stored under the owner's user ID and journal-entry ID.
+- **Browser:** keeps the Supabase session and a temporary local guest journal used for one-time migration after sign-in.
 
-## 1. Create the cloud database
+The Supabase project URL and publishable key are public client configuration. The app must never contain a Supabase `service_role` or `sb_secret_` key.
 
-1. Create a project at https://supabase.com/.
-2. Open **SQL Editor** in the Supabase dashboard.
-3. Paste the complete contents of `schema.sql` and run it.
-4. In **Project Settings → API** (or **Connect**), copy the Project URL and the public anon/publishable key. Never use the `service_role` secret key in the browser.
+## One-time Supabase setup
 
-## 2. Test locally
+1. Open the Supabase project SQL Editor.
+2. Open `schema.sql` in this repository and run the complete script. It creates/updates the journal table policies, attachment metadata table, private `journal-proofs` bucket and per-user storage policies. It is written to be re-runnable.
+3. In **Authentication → URL Configuration**, set Site URL to `https://t-journal-ideavault.vercel.app` and add `https://t-journal-ideavault.vercel.app/**` to Additional Redirect URLs.
+4. In **Authentication → Emails → SMTP Settings**, configure custom SMTP before relying on email sign-in. Supabase's built-in email provider is heavily rate-limited and is intended for testing. See https://supabase.com/docs/guides/auth/auth-smtp.
+5. Confirm email magic-link authentication is enabled.
 
-1. Open `index.html` in a modern browser.
-2. Enter the Supabase Project URL and public anon/publishable key.
-3. Enter your email when prompted and open the magic sign-in link.
-4. Your first entry, **“Reaching $11K balance in the next 21 days”**, is inserted into the signed-in account if it is not already there.
+## App behavior
 
-## 3. Host permanently on Vercel
+- First sign-in on a device: enter the email address and open the magic link on that device.
+- Subsequent visits: Supabase restores the saved session and refreshes tokens automatically.
+- Other devices: sign in once on each device using the same email. Entries are then read from the same Supabase account.
+- New and edited entries are written to `public.journal_entries`.
+- Screenshots are uploaded to the private `journal-proofs` bucket and referenced through `public.journal_attachments`.
+- Images are rendered through signed URLs and are not publicly accessible.
+- The app accepts PNG, JPEG, WEBP and GIF screenshots, up to 10 MB each, with up to 8 files per save.
+- Local guest entries saved with key `idea_vault_guest_entries_v1` are imported into the signed-in account once. Duplicate entries with matching title and body are skipped. The original browser copy is left in place.
 
-1. Create or sign in to https://vercel.com/.
-2. Create a new project and import a GitHub repository containing `index.html` and `schema.sql`, or use Vercel's supported static deployment workflow.
-3. Set the project framework preset to **Other** (static site); leave the build command empty and set the output directory to `.`.
-4. Deploy. Vercel gives you a stable `*.vercel.app` URL.
-5. In Supabase, open **Authentication → URL Configuration**:
-   - Set **Site URL** to your deployed Vercel URL.
-   - Add that same URL (and any custom domain URL) to **Redirect URLs**.
-6. Open the deployed site and connect Supabase once on each device. Sign in using the same email to see the same journal.
+## Vercel deployment
 
-## Security
+The repository's app is in `idea_vault/`. Vercel project settings should use:
 
-- Only the public anon/publishable key belongs in the browser.
-- `schema.sql` enables Row Level Security. Each authenticated user can only read, create, update, and delete their own entries.
-- Do not publish a Supabase `service_role` key.
-- Keep a database backup/export periodically.
+- Root Directory: `idea_vault`
+- Framework Preset: Other
+- Build Command: empty
+- Output Directory: `.`
 
-## Notes
+The app is static and requires no build command. Changes pushed to the connected `main` branch should trigger a Vercel deployment.
 
-The app is a static HTML/CSS/JS site; no build step is required. The Supabase JS client is loaded from jsDelivr. The included SQL creates the table and policies.
+## Backups and restore
+
+Supabase is the cloud source of truth for signed-in journal records and screenshot files. Keep in mind that Supabase database backups contain database data and Storage metadata, but **do not include the actual files stored through the Storage API**. If a Storage object is deleted, restoring a database backup does not restore that image file.
+
+For a robust independent backup:
+- Regularly export journal database data.
+- Also copy the private `journal-proofs` Storage bucket to a separate storage location.
+- Keep a periodic backup outside the Supabase project.
+
+Supabase's database backup options and plan coverage are documented at https://supabase.com/docs/guides/platform/backups.
+
+## Security notes
+
+- Row Level Security scopes journal entries and attachment metadata to `auth.uid()`.
+- Storage policies require the first path segment to equal the signed-in user's UUID and the second segment to be an entry owned by that user.
+- The screenshot bucket is private; signed URLs are generated by the app for display.
+- Never expose a service-role or secret API key in this static website.
