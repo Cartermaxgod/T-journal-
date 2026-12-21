@@ -13,19 +13,25 @@ create table if not exists public.journal_entries (
 
 alter table public.journal_entries enable row level security;
 
+grant select, insert, update, delete on public.journal_entries to authenticated;
+
+drop policy if exists "Users can read their own journal entries" on public.journal_entries;
 create policy "Users can read their own journal entries"
 on public.journal_entries for select to authenticated
 using (auth.uid() = user_id);
 
+drop policy if exists "Users can create their own journal entries" on public.journal_entries;
 create policy "Users can create their own journal entries"
 on public.journal_entries for insert to authenticated
 with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update their own journal entries" on public.journal_entries;
 create policy "Users can update their own journal entries"
 on public.journal_entries for update to authenticated
 using (auth.uid() = user_id)
 with check (auth.uid() = user_id);
 
+drop policy if exists "Users can delete their own journal entries" on public.journal_entries;
 create policy "Users can delete their own journal entries"
 on public.journal_entries for delete to authenticated
 using (auth.uid() = user_id);
