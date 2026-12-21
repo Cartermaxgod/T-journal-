@@ -76,6 +76,8 @@ let newest=true;
 let activeUserId=null;
 let activationPromise=null;
 let sessionReadyForUser=false;
+let realtimeChannel=null;
+let realtimeRefreshQueued=false;
 
 const $=id=>document.getElementById(id);
 $("today").textContent=new Intl.DateTimeFormat(undefined,{dateStyle:"full"}).format(new Date());
@@ -236,7 +238,7 @@ async function loadEntries(){
   }
   const attachments=attachmentResult.data||[];
   const signed=await Promise.all(attachments.map(async function(a){
-   const result=await client.storage.from(PROOF_BUCKET).createSignedUrl(a.storage_path,86400);
+   const result=await client.storage.from(PROOF_BUCKET).createSignedUrl(a.storage_path,604800);
    return Object.assign({},a,{signed_url:result.data&&result.data.signedUrl||"",signed_error:result.error&&result.error.message||""});
   }));
   const byEntry={};
@@ -334,6 +336,27 @@ $("save").onclick=async function(){
  }
 };
 
+async function refreshFromRealtime(){
+ if(realtimeRefreshQueued||!currentUser)return;
+ realtimeRefreshQueued=true;
+ try{await loadEntries();}
+ catch(error){console.error("Live journal refresh failed:",error);setStatus("Cloud refresh error","err");}
+ finally{realtimeRefreshQueued=false;}
+}
+function startRealtimeSync(userId){
+ if(realtimeChannel)client.removeChannel(realtimeChannel);
+ realtimeChannel=client.channel("idea-vault-"+userId)
+  .on("postgres_changes",{event:"*",schema:"public",table:"journal_entries",filter:"user_id=eq."+userId},function(){
+   setTimeout(refreshFromRealtime,0);
+  })
+  .on("postgres_changes",{event:"*",schema:"public",table:"journal_attachments",filter:"user_id=eq."+userId},function(){
+   setTimeout(refreshFromRealtime,0);
+  })
+  .subscribe(function(status){
+   if(status==="SUBSCRIBED")setStatus("Cloud synced · live updates on","ok");
+  });
+}
+
 async function activateSession(user){
  if(!user)return;
  if(activeUserId===user.id){
@@ -349,6 +372,7 @@ async function activateSession(user){
   try{
    await migrateGuestEntries(user.id);
    await loadEntries();
+   startRealtimeSync(user.id);
   }catch(error){
    console.error("Journal sync failed:",error);
    setStatus("Sync error · "+(error.message||"check database setup"),"err");
@@ -376,6 +400,7 @@ client.auth.onAuthStateChange(function(event,session){
    activeUserId=null;
    sessionReadyForUser=false;
    currentUser=null;
+   if(realtimeChannel){client.removeChannel(realtimeChannel);realtimeChannel=null;}
    entries=[];
    $("signOut").hidden=true;
    $("setup").classList.remove("hidden");
