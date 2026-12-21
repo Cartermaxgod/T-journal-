@@ -75,6 +75,7 @@ let editing=null;
 let newest=true;
 let activeUserId=null;
 let activationPromise=null;
+let sessionReadyForUser=false;
 
 const $=id=>document.getElementById(id);
 $("today").textContent=new Intl.DateTimeFormat(undefined,{dateStyle:"full"}).format(new Date());
@@ -114,7 +115,7 @@ function render(){
   const proofHtml=(e.attachments||[]).map(function(a){
    return '<a href="'+esc(a.signed_url)+'" target="_blank" rel="noopener noreferrer" title="'+esc(a.file_name)+'"><img src="'+esc(a.signed_url)+'" alt="'+esc(a.file_name)+'" loading="lazy"></a>';
   }).join("");
-  return '<article class="entry"><div class="entryhead"><div><span class="tag">'+esc(e.category)+'</span><h2>'+esc(e.title)+'</h2><div class="meta">'+new Date(e.created_at).toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"})+' · '+esc(e.priority||"Just a thought")+'</div></div><button class="btn" data-edit="'+esc(e.id)+'">Edit</button></div><p class="excerpt">'+esc(e.body)+'</p>'+(proofHtml?'<div class="entry-proofs">'+proofHtml+'</div>':'')+'<div class="entryfoot"><span>'+(e.tags||[]).map(t=>"#"+esc(t)).join("　")+'</span><span>'+(e.attachments||[]).length?esc((e.attachments||[]).length)+" proof(s)":""+'</span></div></article>';
+  return '<article class="entry"><div class="entryhead"><div><span class="tag">'+esc(e.category)+'</span><h2>'+esc(e.title)+'</h2><div class="meta">'+new Date(e.created_at).toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"})+' · '+esc(e.priority||"Just a thought")+'</div></div><button class="btn" data-edit="'+esc(e.id)+'">Edit</button></div><p class="excerpt">'+esc(e.body)+'</p>'+(proofHtml?'<div class="entry-proofs">'+proofHtml+'</div>':'')+'<div class="entryfoot"><span>'+(e.tags||[]).map(t=>"#"+esc(t)).join("　")+'</span><span>'+((e.attachments||[]).length?esc((e.attachments||[]).length)+" proof(s)":"")+'</span></div></article>';
  }).join(""):'<div class="panel empty"><strong>No thoughts found.</strong>Capture your first idea or change your search.</div>';
 
  document.querySelectorAll("[data-edit]").forEach(function(button){
@@ -335,12 +336,16 @@ $("save").onclick=async function(){
 
 async function activateSession(user){
  if(!user)return;
- if(activeUserId===user.id&&activationPromise)return activationPromise;
+ if(activeUserId===user.id){
+  if(activationPromise)return activationPromise;
+  if(sessionReadyForUser)return;
+ }
  activeUserId=user.id;
+ sessionReadyForUser=false;
  currentUser=user;
  $("setup").classList.add("hidden");
  $("signOut").hidden=false;
- activationPromise=(async function(){
+ const task=(async function(){
   try{
    await migrateGuestEntries(user.id);
    await loadEntries();
@@ -350,7 +355,13 @@ async function activateSession(user){
    $("entries").innerHTML='<div class="panel empty"><strong>Could not sync your journal.</strong>'+esc(error.message||"Check your Supabase setup and try refreshing.")+'</div>';
   }
  })();
- try{await activationPromise;}finally{activationPromise=null;}
+ activationPromise=task;
+ try{
+  await task;
+  sessionReadyForUser=true;
+ }finally{
+  if(activationPromise===task)activationPromise=null;
+ }
 }
 
 client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
@@ -363,6 +374,7 @@ client.auth.onAuthStateChange(function(event,session){
    if(event==="SIGNED_IN"||event==="INITIAL_SESSION")activateSession(session.user);
   }else if(event==="SIGNED_OUT"){
    activeUserId=null;
+   sessionReadyForUser=false;
    currentUser=null;
    entries=[];
    $("signOut").hidden=true;
