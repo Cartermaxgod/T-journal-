@@ -81,6 +81,20 @@ let realtimeRefreshQueued=false;
 
 const $=id=>document.getElementById(id);
 $("today").textContent=new Intl.DateTimeFormat(undefined,{dateStyle:"full"}).format(new Date());
+// Show a helpful message when Supabase returns an expired or reused magic link.
+(function showAuthCallbackError(){
+ const params=new URLSearchParams(window.location.hash.replace(/^#/,""));
+ const code=params.get("error_code");
+ if(!code)return;
+ $("setup").classList.remove("hidden");
+ if(code==="otp_expired"){
+  $("setupStatus").textContent="This sign-in link has expired or has already been used. Request a fresh link below, then open the newest email once on this device.";
+ }else{
+  $("setupStatus").textContent=params.get("error_description")||"Sign-in could not be completed. Please request a new link.";
+ }
+ history.replaceState(null,document.title,window.location.pathname+window.location.search);
+})();
+
 
 function setStatus(message,kind){
  $("syncStatus").textContent=message;
@@ -427,7 +441,9 @@ $("connect").onclick=async function(){
  try{
   const result=await client.auth.signInWithOtp({
    email:email,
-   options:{emailRedirectTo:window.location.origin+window.location.pathname,shouldCreateUser:true}
+   // Always return to the deployed app, even if a developer opens localhost.
+   emailRedirectTo:"https://t-journal-ideavault.vercel.app/",
+   shouldCreateUser:true
   });
   if(result.error)throw result.error;
   $("setupStatus").textContent="Sign-in link sent. Open it on this device. Once verified, your journal will sync here.";
