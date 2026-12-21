@@ -146,3 +146,27 @@ using (
       and e.user_id = auth.uid()
   )
 );
+
+
+-- Enable live updates across signed-in devices.
+-- Supabase Realtime only publishes changes from tables added to this publication.
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'journal_entries'
+  ) then
+    alter publication supabase_realtime add table public.journal_entries;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'journal_attachments'
+  ) then
+    alter publication supabase_realtime add table public.journal_attachments;
+  end if;
+end $$;
